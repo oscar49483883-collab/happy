@@ -1,0 +1,1048 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>달토끼 떡집 키오스크 🐰🍡</title>
+  <!-- Tailwind CSS -->
+  <script src="https://cdn.tailwindcss.com"></script>
+  <!-- Google Fonts for Playful Korean Font -->
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Gaegu:wght@400;700&family=Nanum+Pen+Script&display=swap" rel="stylesheet">
+  <!-- FontAwesome for icons -->
+  <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+  
+  <style>
+    body {
+      font-family: 'Gaegu', 'Nanum Pen Script', cursive, sans-serif;
+      user-select: none;
+      -webkit-user-select: none;
+    }
+    .text-huge {
+      font-size: 1.8rem;
+    }
+    @keyframes bounce-slow {
+      0%, 100% { transform: translateY(0); }
+      50% { transform: translateY(-8px); }
+    }
+    .animate-bounce-slow {
+      animation: bounce-slow 2s infinite;
+    }
+    /* Playful bill wiggle effect */
+    .bill-wiggle:hover {
+      animation: wiggle 0.3s ease-in-out infinite alternate;
+    }
+    @keyframes wiggle {
+      0% { transform: rotate(-3deg); }
+      100% { transform: rotate(3deg); }
+    }
+    /* Custom Scrollbar for Kitchen view */
+    ::-webkit-scrollbar {
+      width: 10px;
+    }
+    ::-webkit-scrollbar-track {
+      background: #fef3c7;
+      border-radius: 10px;
+    }
+    ::-webkit-scrollbar-thumb {
+      background: #f59e0b;
+      border-radius: 10px;
+    }
+  </style>
+</head>
+<body class="bg-amber-50 min-h-screen flex flex-col items-center justify-between overflow-x-hidden p-2 sm:p-4 text-gray-800">
+
+  <!-- Header / Navigation Bar (Allows switching roles between Kiosk & Chef) -->
+  <header class="w-full max-w-4xl bg-white rounded-2xl shadow-md p-3 mb-3 flex flex-wrap justify-between items-center gap-2 border-4 border-amber-200">
+    <div class="flex items-center gap-2">
+      <span class="text-4xl">🐰</span>
+      <div>
+        <h1 class="text-2xl sm:text-3xl font-bold text-amber-600 tracking-wide">달토끼 떡집</h1>
+        <p class="text-sm sm:text-base text-gray-500 font-bold -mt-1">재미있는 7세 역할놀이 키오스크</p>
+      </div>
+    </div>
+    
+    <!-- View Switcher Tabs -->
+    <div class="flex bg-amber-100 rounded-xl p-1 gap-1">
+      <button onclick="switchView('kiosk')" id="tab-kiosk" class="px-4 py-2 rounded-lg font-bold text-lg transition-all duration-300 bg-amber-500 text-white shadow-md">
+        <i class="fa-solid fa-cash-register mr-1"></i> 손님 키오스크
+      </button>
+      <button onclick="switchView('kitchen')" id="tab-kitchen" class="px-4 py-2 rounded-lg font-bold text-lg transition-all duration-300 text-amber-700 hover:bg-amber-200">
+        <i class="fa-solid fa-utensils mr-1"></i> 주방 사장님 <span id="kitchen-badge" class="ml-1 bg-red-500 text-white text-xs px-2 py-0.5 rounded-full hidden">0</span>
+      </button>
+    </div>
+  </header>
+
+  <!-- Main Contents Area -->
+  <main class="w-full max-w-4xl flex-grow flex flex-col bg-white rounded-3xl shadow-xl border-8 border-amber-300 relative overflow-hidden min-h-[550px] sm:min-h-[600px]">
+    
+    <!-- TTS Voice Mute Toggle -->
+    <button onclick="toggleMute()" id="mute-btn" class="absolute top-4 right-4 z-50 bg-amber-100 hover:bg-amber-200 text-amber-700 w-10 h-10 rounded-full flex items-center justify-center shadow-md transition-transform active:scale-95">
+      <i id="mute-icon" class="fa-solid fa-volume-high text-xl"></i>
+    </button>
+
+    <!-- Character Help Message Box (Fixed top) -->
+    <div class="bg-amber-100 border-b-4 border-amber-200 p-3 px-6 flex items-center gap-3">
+      <div class="text-4xl animate-bounce-slow">🐰</div>
+      <div class="bg-white rounded-2xl p-2 px-4 shadow-sm relative flex-grow">
+        <div class="absolute w-3 h-3 bg-white rotate-45 left-0 top-1/2 -translate-y-1/2 -ml-1.5 border-l border-b border-gray-100"></div>
+        <p id="helper-bubble" class="text-lg sm:text-xl font-bold text-amber-800">안녕! 맛있는 떡집에 왔구나! 아래 초록색 버튼을 눌러서 주문을 시작해봐!</p>
+      </div>
+    </div>
+
+    <!-- ======================================================= -->
+    <!-- CUSTOMER KIOSK VIEWS                                    -->
+    <!-- ======================================================= -->
+
+    <!-- VIEW 1: Welcome Screen -->
+    <div id="view-welcome" class="flex-grow flex flex-col items-center justify-center p-6 text-center gap-6">
+      <div class="relative">
+        <span class="text-9xl block animate-bounce-slow">🍡</span>
+        <span class="text-5xl absolute -top-4 -right-4 animate-spin" style="animation-duration: 10s;">🌕</span>
+      </div>
+      <div>
+        <h2 class="text-4xl sm:text-5xl font-extrabold text-amber-600 mb-2">말랑말랑 달토끼 떡집</h2>
+        <p class="text-xl sm:text-2xl text-gray-500 font-bold">원하는 떡을 콕콕 눌러서 주문해보자!</p>
+      </div>
+      
+      <button onclick="startOrder()" class="bg-emerald-500 hover:bg-emerald-600 text-white font-extrabold text-3xl px-12 py-5 rounded-3xl shadow-lg transform hover:scale-105 active:scale-95 transition-all border-b-8 border-emerald-700 mt-4">
+        👉 맛있는 떡 주문하기 👈
+      </button>
+    </div>
+
+    <!-- VIEW 2: Menu Selection Screen -->
+    <div id="view-menu" class="hidden flex-grow flex flex-col md:flex-row">
+      <!-- Left side: Rice Cake Catalog Grid -->
+      <div class="flex-grow p-4 overflow-y-auto max-h-[480px]">
+        <h3 class="text-2xl font-bold text-amber-800 mb-3 flex items-center gap-2">
+          <span>😋 먹고 싶은 떡을 골라봐!</span>
+        </h3>
+        <div class="grid grid-cols-2 sm:grid-cols-2 md:grid-cols-3 gap-4" id="rice-cake-grid">
+          <!-- Populated by JavaScript -->
+        </div>
+      </div>
+
+      <!-- Right side: Shopping Basket & Summary -->
+      <div class="w-full md:w-80 bg-orange-50 border-t-4 md:border-t-0 md:border-l-4 border-amber-200 p-4 flex flex-col justify-between">
+        <div>
+          <h3 class="text-xl font-bold text-amber-800 mb-2 flex justify-between items-center">
+            <span>🛒 내가 담은 바구니</span>
+            <button onclick="clearCart()" class="text-xs bg-red-100 hover:bg-red-200 text-red-600 px-2 py-1 rounded-md font-bold">비우기</button>
+          </h3>
+          <!-- Scrollable Selected Items Container -->
+          <div id="cart-items" class="space-y-2 max-h-[180px] md:max-h-[280px] overflow-y-auto pr-1">
+            <!-- Dynamic Cart Items go here -->
+            <div id="cart-empty-text" class="text-center text-gray-400 py-8 font-bold">
+              <span class="text-3xl block mb-1">🧺</span>
+              떡이 비어있어요.<br>위에서 골라 담아보세요!
+            </div>
+          </div>
+        </div>
+
+        <!-- Price Counter and Order Button -->
+        <div class="mt-4 border-t-2 border-dashed border-amber-200 pt-3">
+          <div class="flex justify-between items-center mb-4">
+            <span class="text-lg font-bold text-amber-800">🪙 내야 할 금액:</span>
+            <div class="flex items-center gap-1 bg-amber-200 px-3 py-1.5 rounded-2xl">
+              <span class="text-2xl font-black text-amber-800" id="cart-total">0</span>
+              <span class="text-lg font-bold text-amber-800">원</span>
+            </div>
+          </div>
+          
+          <button id="checkout-btn" onclick="goToPayment()" disabled class="w-full bg-gray-300 text-gray-500 font-extrabold text-xl py-3 rounded-2xl shadow-md border-b-4 border-gray-400 cursor-not-allowed transition-all">
+            🧾 다 골랐어요! 돈 내러 가기
+          </button>
+        </div>
+      </div>
+    </div>
+
+    <!-- VIEW 3: Payment Screen -->
+    <div id="view-payment" class="hidden flex-grow flex flex-col p-6 items-center justify-between">
+      <h3 class="text-3xl font-extrabold text-amber-800 mb-2 text-center">💵 결제 방법을 골라주세요! 💵</h3>
+      
+      <!-- Option Toggle Buttons -->
+      <div class="flex gap-4 w-full max-w-lg mb-6">
+        <button id="pay-opt-coin" onclick="setPaymentMethod('coin')" class="flex-1 bg-amber-400 text-white p-4 rounded-2xl font-bold text-2xl shadow-md border-b-4 border-amber-600 flex flex-col items-center gap-2 transform active:scale-95">
+          <span class="text-4xl">💵</span>
+          지폐 넣기 놀이
+        </button>
+        <button id="pay-opt-card" onclick="setPaymentMethod('card')" class="flex-1 bg-slate-100 text-slate-500 p-4 rounded-2xl font-bold text-2xl shadow-sm border-b-4 border-slate-300 flex flex-col items-center gap-2 transform active:scale-95">
+          <span class="text-4xl">💳</span>
+          가게 카드 찍기
+        </button>
+      </div>
+
+      <!-- PAYMENT AREA 1: Interactive BILL/COIN Piggybank Game -->
+      <div id="payment-coin-area" class="w-full max-w-xl flex flex-col items-center bg-amber-50 rounded-2xl p-4 border-4 border-dashed border-amber-300 relative">
+        <p class="text-xl font-bold text-amber-800 mb-3 text-center">
+          귀여운 저금통에 <span id="payment-remaining-text" class="text-red-500 text-2xl font-black">X</span>원만큼 지폐를 쏙 넣어주세요!
+        </p>
+        
+        <!-- Eating Bunny Area -->
+        <div class="flex justify-center items-center gap-4 mb-4">
+          <!-- Bunny slot animation -->
+          <div id="coin-bunny-mouth" class="w-32 h-32 bg-white border-4 border-amber-400 rounded-full flex items-center justify-center text-7xl shadow-inner relative transition-transform duration-300">
+            🐷
+            <div id="carrot-bite" class="absolute inset-0 bg-blue-100 rounded-full flex items-center justify-center text-5xl opacity-0 scale-50 transition-all duration-300 pointer-events-none">쏙! 💵</div>
+          </div>
+          <!-- Coin Progress indicator -->
+          <div class="text-left font-bold text-lg bg-white p-3 rounded-xl border-2 border-amber-200 shadow-sm min-w-[170px]">
+            <div>필요한 금액: <span id="coin-total-needed" class="text-amber-600">0</span>원</div>
+            <div>넣은 금액: <span id="coin-inserted" class="text-green-600">0</span>원</div>
+          </div>
+        </div>
+
+        <!-- Clickable Bills -->
+        <div class="w-full bg-white rounded-xl p-3 border-2 border-amber-200">
+          <p class="text-center text-sm font-bold text-gray-400 mb-2">👇 아래 파란색 [1000원 지폐]를 클릭해서 저금통에 쏙~ 넣어주세요!</p>
+          <div class="flex flex-wrap justify-center gap-3" id="coin-wallet-container">
+            <!-- Play bills (1,000 won) are rendered dynamically -->
+          </div>
+        </div>
+      </div>
+
+      <!-- PAYMENT AREA 2: Interactive CARD Reader Swipe Game (Hidden by default) -->
+      <div id="payment-card-area" class="hidden w-full max-w-xl flex-col items-center bg-slate-50 rounded-2xl p-6 border-4 border-dashed border-slate-300 relative">
+        <p class="text-xl font-bold text-slate-700 mb-4 text-center">💳 당근 카드를 단말기에 갖다 대주세요! 💳</p>
+        
+        <div class="flex flex-col md:flex-row items-center justify-center gap-8 w-full">
+          <!-- Card Terminal Box -->
+          <div id="card-terminal" class="w-40 h-52 bg-slate-800 rounded-2xl border-4 border-slate-600 shadow-lg p-3 flex flex-col justify-between items-center text-white relative">
+            <div class="w-full bg-slate-900 h-8 rounded border border-slate-700 flex items-center justify-center text-xs font-mono text-emerald-400">
+              <span id="terminal-screen" class="animate-pulse">CARD READY</span>
+            </div>
+            <!-- Glow bulb -->
+            <div id="terminal-led" class="w-6 h-6 rounded-full bg-red-500 shadow-[0_0_10px_rgba(239,68,68,0.7)] transition-colors duration-300"></div>
+            <!-- Target Card Slot -->
+            <div class="w-full border-t-8 border-slate-600 h-8 text-center text-xs font-bold text-slate-400">
+              카드 접촉 패드 🎯
+            </div>
+          </div>
+
+          <!-- Drag/Tap Card Element -->
+          <button onclick="tapCard()" id="draggable-card" class="w-44 h-28 bg-gradient-to-tr from-orange-400 to-amber-300 rounded-xl shadow-md border-2 border-white text-white p-3 flex flex-col justify-between hover:scale-105 active:scale-95 transition-transform cursor-pointer">
+            <div class="flex justify-between items-center">
+              <span class="text-2xl">🥕💳</span>
+              <span class="text-xs font-mono font-bold">CARROT CARD</span>
+            </div>
+            <div class="w-8 h-6 bg-yellow-200 rounded-md"></div>
+            <p class="text-right text-sm font-bold tracking-widest">달토끼 전용</p>
+          </button>
+        </div>
+        <p class="text-center text-sm text-slate-400 mt-4 font-bold">위의 주황색 당근 카드를 꾹! 눌러보세요.</p>
+      </div>
+
+      <!-- Bottom Navigation inside Payment -->
+      <div class="mt-6 flex gap-4 w-full justify-between max-w-xl">
+        <button onclick="backToMenu()" class="bg-gray-200 text-gray-700 font-extrabold text-lg px-6 py-3 rounded-xl border-b-4 border-gray-400 hover:bg-gray-300 transition-all">
+          ⬅ 처음부터 다시 고르기
+        </button>
+      </div>
+    </div>
+
+    <!-- VIEW 4: Order Receipt Screen (Completed) -->
+    <div id="view-receipt" class="hidden flex-grow flex flex-col p-6 items-center justify-center">
+      <div class="w-full max-w-sm bg-white rounded-2xl shadow-2xl p-6 border-t-8 border-emerald-500 relative flex flex-col items-center">
+        <!-- Success Checkmark -->
+        <div class="w-16 h-16 bg-emerald-100 rounded-full flex items-center justify-center text-emerald-500 text-3xl mb-4">
+          <i class="fa-solid fa-check-double"></i>
+        </div>
+        
+        <h3 class="text-3xl font-extrabold text-amber-800 mb-1 text-center">주문서 출력 완료!</h3>
+        <p class="text-gray-500 font-bold text-center mb-4">주방 사장님께 주문서가 전달되었어요!</p>
+
+        <!-- Receipt Box with jagged bottom look -->
+        <div class="w-full bg-slate-50 border border-gray-200 rounded-xl p-4 font-bold text-sm text-gray-700 space-y-2 mb-6 shadow-inner">
+          <div class="flex justify-between border-b-2 border-gray-200 pb-2">
+            <span>주문 번호:</span>
+            <span class="text-red-500 text-2xl font-black">N-O <span id="receipt-order-no">101</span></span>
+          </div>
+          
+          <div id="receipt-items-list" class="space-y-1 py-2 max-h-[150px] overflow-y-auto">
+            <!-- Filled dynamically -->
+          </div>
+
+          <div class="flex justify-between border-t-2 border-gray-200 pt-2 text-base text-amber-800 font-black">
+            <span>지불한 금액:</span>
+            <span class="flex items-center gap-0.5"><span id="receipt-total-coins">0</span>원</span>
+          </div>
+        </div>
+
+        <div class="text-center font-bold text-lg text-emerald-700 animate-pulse bg-emerald-50 px-4 py-2 rounded-xl border border-emerald-200 w-full mb-6">
+          🐰 "맛있는 떡을 만들고 있어요!<br>잠시만 기다려주세요!"
+        </div>
+
+        <button onclick="restartKiosk()" class="w-full bg-amber-500 hover:bg-amber-600 text-white font-extrabold text-xl py-3 rounded-xl shadow-md border-b-4 border-amber-700 transform active:scale-95 transition-all">
+          🏠 처음 화면으로 돌아가기
+        </button>
+      </div>
+    </div>
+
+    <!-- ======================================================= -->
+    <!-- CHEF / KITCHEN VIEW                                     -->
+    <!-- ======================================================= -->
+    <div id="view-kitchen" class="hidden flex-grow flex flex-col p-4 bg-amber-50">
+      <div class="flex justify-between items-center border-b-4 border-amber-200 pb-3 mb-4">
+        <h3 class="text-2xl font-bold text-amber-800 flex items-center gap-2">
+          <span>👩‍🍳 달토끼 떡 요리사 주방판</span>
+        </h3>
+        <button onclick="clearAllOrders()" class="bg-red-100 hover:bg-red-200 text-red-700 text-sm font-bold px-3 py-1.5 rounded-lg border-2 border-red-300">
+          🧹 주문 목록 전체 삭제
+        </button>
+      </div>
+
+      <!-- Chef workspace grid layout -->
+      <div class="grid grid-cols-1 md:grid-cols-2 gap-4 flex-grow overflow-y-auto max-h-[460px] pb-4" id="kitchen-orders-container">
+        <!-- Dynamic Kitchen Cards will populate here -->
+        <div id="kitchen-empty-text" class="col-span-full flex flex-col items-center justify-center text-center py-20 text-gray-400 font-bold">
+          <span class="text-6xl mb-3">😴</span>
+          현재 대기 중인 떡 주문이 없어요!<br>
+          <span class="text-amber-700">['손님 키오스크' 탭]</span>에서 먼저 주문을 넣어보세요.
+        </div>
+      </div>
+    </div>
+
+  </main>
+
+  <!-- Footer Copyright and Instructions -->
+  <footer class="w-full max-w-4xl text-center text-gray-500 text-xs sm:text-sm font-bold mt-3 py-2 bg-amber-100 rounded-xl border border-amber-200">
+    💡 키오스크의 말하는 소리가 안 들린다면 스피커 볼륨을 확인해 주세요. | 달토끼 떡가게 놀이 v1.5
+  </footer>
+
+  <!-- Single-item customization dialog modal -->
+  <div id="item-modal" class="hidden fixed inset-0 z-50 bg-black/60 flex items-center justify-center p-4">
+    <div class="bg-white rounded-3xl max-w-sm w-full p-6 shadow-2xl border-8 border-amber-400 transform scale-100 transition-transform duration-300">
+      <div class="flex flex-col items-center">
+        <!-- Dynamic Large Icon -->
+        <span id="modal-item-icon" class="text-8xl mb-2 animate-bounce-slow">🍡</span>
+        <h4 id="modal-item-name" class="text-3xl font-extrabold text-amber-800">무지개 떡</h4>
+        <p id="modal-item-price" class="text-xl text-amber-500 font-bold mb-4">2,000원</p>
+        
+        <div class="w-full bg-amber-50 rounded-2xl p-4 border-2 border-amber-200 mb-6 flex flex-col items-center">
+          <p class="text-lg font-bold text-amber-800 mb-3">맛있는 떡을 몇 개 담을까요?</p>
+          <div class="flex items-center gap-6">
+            <button onclick="changeModalQty(-1)" class="w-14 h-14 bg-red-400 hover:bg-red-500 text-white rounded-2xl flex items-center justify-center text-3xl font-black shadow-md border-b-4 border-red-600 active:translate-y-0.5">-</button>
+            <span id="modal-qty" class="text-4xl font-black text-amber-900 w-12 text-center">1</span>
+            <button onclick="changeModalQty(1)" class="w-14 h-14 bg-emerald-400 hover:bg-emerald-500 text-white rounded-2xl flex items-center justify-center text-3xl font-black shadow-md border-b-4 border-emerald-600 active:translate-y-0.5">+</button>
+          </div>
+        </div>
+
+        <div class="flex gap-3 w-full">
+          <button onclick="closeModal()" class="flex-1 bg-gray-200 text-gray-700 py-3 rounded-xl font-bold text-lg border-b-4 border-gray-400">안 담을래요</button>
+          <button onclick="confirmAddToCart()" class="flex-1 bg-amber-500 text-white py-3 rounded-xl font-bold text-lg border-b-4 border-amber-700 shadow-md">🧺 장바구니 담기</button>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <script>
+    // Rice Cake Shop Products List (Updated with Korean Won 1000원 / 2000원)
+    const RICE_CAKES = [
+      {
+        id: 'honey',
+        name: '알록달록 꿀떡 🍡',
+        price: 2000, 
+        icon: '🍡',
+        desc: '동글동글 알록달록 꿀떡! 속에는 달콤한 꿀이 들어있어 달나라 토끼가 제일 좋아하는 떡이야!',
+        color: 'bg-pink-100 hover:bg-pink-200 border-pink-300'
+      },
+      {
+        id: 'rainbow',
+        name: '일곱빛깔 무지개떡 🌈',
+        price: 2000,
+        icon: '🍰',
+        desc: '빨강 노랑 초록 예쁜 무지개색이 층층이 쌓여있어 눈으로 먼저 맛있게 먹는 예쁜 떡이야!',
+        color: 'bg-sky-100 hover:bg-sky-200 border-sky-300'
+      },
+      {
+        id: 'wind',
+        name: '말랑말랑 바람떡 💨',
+        price: 1000,
+        icon: '🥟',
+        desc: '바람이 뽕긋하게 차 있는 고소하고 맛있는 반달 모양 떡! 씹을 때마다 퐁퐁 소리가 날 것 같아!',
+        color: 'bg-teal-100 hover:bg-teal-200 border-teal-300'
+      },
+      {
+        id: 'jeolmi',
+        name: '고소한 인절미 🥜',
+        price: 1000,
+        icon: '🥮',
+        desc: '고소한 콩가루가 아낌없이 눈처럼 내려와 쫀득쫀득 씹는 재미가 일품인 전통 떡이란다!',
+        color: 'bg-yellow-100 hover:bg-yellow-200 border-yellow-300'
+      },
+      {
+        id: 'songpyeon',
+        name: '한가위 송편 🥟',
+        price: 2000,
+        icon: '🍙',
+        desc: '예쁜 반달처럼 빚어 솔잎 향이 솔솔 나는 맛있는 송편! 한 입에 쏙 먹으면 정말 달콤해!',
+        color: 'bg-emerald-100 hover:bg-emerald-200 border-emerald-300'
+      },
+      {
+        id: 'carrotrice',
+        name: '특선 당근설기 🥕',
+        price: 2000,
+        icon: '🍞',
+        desc: '토끼들이 정성껏 농사지은 달콤한 당근을 갈아 넣은 부드럽고 따끈따끈한 백설기 떡이야!',
+        color: 'bg-orange-100 hover:bg-orange-200 border-orange-300'
+      }
+    ];
+
+    // Main App States
+    let state = {
+      view: 'welcome',           // welcome, menu, payment, receipt, kitchen
+      cart: [],                  // { id, name, qty, price, icon }
+      selectedItem: null,        // Item currently clicked for quantity modal
+      modalQty: 1,
+      paymentMethod: 'coin',     // coin (bills), card
+      coinsPaid: 0,              // Track money amount inserted in KRW
+      orders: [],                // Active chef orders array
+      orderCounter: 101,         // Simulates dynamic receipt numbers
+      isMuted: false
+    };
+
+    // Cute Cartoon Synthesizer sounds (using browser Web Audio API)
+    const audioCtx = new (window.AudioContext || window.webkitAudioContext)();
+
+    function playBeep(type) {
+      if (state.isMuted) return;
+      
+      const osc = audioCtx.createOscillator();
+      const gainNode = audioCtx.createGain();
+      osc.connect(gainNode);
+      gainNode.connect(audioCtx.destination);
+      
+      if (type === 'click') {
+        osc.type = 'triangle';
+        osc.frequency.setValueAtTime(600, audioCtx.currentTime);
+        osc.frequency.exponentialRampToValueAtTime(800, audioCtx.currentTime + 0.08);
+        gainNode.gain.setValueAtTime(0.15, audioCtx.currentTime);
+        gainNode.gain.exponentialRampToValueAtTime(0.01, audioCtx.currentTime + 0.08);
+        osc.start();
+        osc.stop(audioCtx.currentTime + 0.08);
+      } else if (type === 'coin') {
+        osc.type = 'sine';
+        osc.frequency.setValueAtTime(987.77, audioCtx.currentTime); // B5
+        osc.frequency.setValueAtTime(1318.51, audioCtx.currentTime + 0.08); // E6
+        gainNode.gain.setValueAtTime(0.2, audioCtx.currentTime);
+        gainNode.gain.exponentialRampToValueAtTime(0.01, audioCtx.currentTime + 0.3);
+        osc.start();
+        osc.stop(audioCtx.currentTime + 0.35);
+      } else if (type === 'success') {
+        const osc2 = audioCtx.createOscillator();
+        const gain2 = audioCtx.createGain();
+        osc2.connect(gain2);
+        gain2.connect(audioCtx.destination);
+        
+        osc.type = 'triangle';
+        osc.frequency.setValueAtTime(523.25, audioCtx.currentTime); // C5
+        osc.frequency.setValueAtTime(659.25, audioCtx.currentTime + 0.1); // E5
+        osc.frequency.setValueAtTime(783.99, audioCtx.currentTime + 0.2); // G5
+        osc.frequency.setValueAtTime(1046.50, audioCtx.currentTime + 0.3); // C6
+        gainNode.gain.setValueAtTime(0.2, audioCtx.currentTime);
+        gainNode.gain.exponentialRampToValueAtTime(0.01, audioCtx.currentTime + 0.5);
+        
+        osc2.type = 'sine';
+        osc2.frequency.setValueAtTime(1046.50, audioCtx.currentTime); 
+        osc2.frequency.setValueAtTime(1318.51, audioCtx.currentTime + 0.2); 
+        gain2.gain.setValueAtTime(0.1, audioCtx.currentTime);
+        gain2.gain.exponentialRampToValueAtTime(0.01, audioCtx.currentTime + 0.5);
+        
+        osc.start();
+        osc2.start();
+        osc.stop(audioCtx.currentTime + 0.5);
+        osc2.stop(audioCtx.currentTime + 0.5);
+      } else if (type === 'bell') {
+        osc.type = 'sine';
+        osc.frequency.setValueAtTime(880, audioCtx.currentTime);
+        osc.frequency.exponentialRampToValueAtTime(1760, audioCtx.currentTime + 0.1);
+        gainNode.gain.setValueAtTime(0.25, audioCtx.currentTime);
+        gainNode.gain.exponentialRampToValueAtTime(0.005, audioCtx.currentTime + 0.6);
+        osc.start();
+        osc.stop(audioCtx.currentTime + 0.65);
+      }
+    }
+
+    // TTS Speech system for Korea
+    function speakText(text) {
+      if (state.isMuted) return;
+      
+      if (window.speechSynthesis) {
+        window.speechSynthesis.cancel();
+        
+        const utterance = new SpeechSynthesisUtterance(text);
+        utterance.lang = 'ko-KR';
+        utterance.rate = 1.0; 
+        utterance.pitch = 1.2; // Cute high pitch
+        window.speechSynthesis.speak(utterance);
+      }
+    }
+
+    function toggleMute() {
+      state.isMuted = !state.isMuted;
+      const muteIcon = document.getElementById('mute-icon');
+      if (state.isMuted) {
+        muteIcon.className = 'fa-solid fa-volume-xmark text-xl';
+        if (window.speechSynthesis) window.speechSynthesis.cancel();
+      } else {
+        muteIcon.className = 'fa-solid fa-volume-high text-xl';
+        playBeep('click');
+        speakText("소리가 켜졌어요! 달토끼 떡집에서 재미있게 놀아요!");
+      }
+    }
+
+    // Update Bunny speech helper bubble text AND speak the voice automatically
+    function updateHelperText(msg) {
+      document.getElementById('helper-bubble').innerText = msg;
+      speakText(msg);
+    }
+
+    // Tab & View Switcher Engine
+    function switchView(target) {
+      playBeep('click');
+      
+      const tabKiosk = document.getElementById('tab-kiosk');
+      const tabKitchen = document.getElementById('tab-kitchen');
+      
+      if (target === 'kiosk') {
+        tabKiosk.className = "px-4 py-2 rounded-lg font-bold text-lg transition-all duration-300 bg-amber-500 text-white shadow-md";
+        tabKitchen.className = "px-4 py-2 rounded-lg font-bold text-lg transition-all duration-300 text-amber-700 hover:bg-amber-200";
+        showSubView(state.view);
+      } else if (target === 'kitchen') {
+        tabKiosk.className = "px-4 py-2 rounded-lg font-bold text-lg transition-all duration-300 text-amber-700 hover:bg-amber-200";
+        tabKitchen.className = "px-4 py-2 rounded-lg font-bold text-lg transition-all duration-300 bg-amber-500 text-white shadow-md";
+        hideAllSubViews();
+        document.getElementById('view-kitchen').classList.remove('hidden');
+        renderKitchenView();
+        updateHelperText("여기서는 사장님이 들어온 주문을 보고 떡을 만들 수 있어요!");
+      }
+    }
+
+    function showSubView(viewName) {
+      hideAllSubViews();
+      state.view = viewName;
+      document.getElementById(`view-${viewName}`).classList.remove('hidden');
+      
+      if (viewName === 'welcome') {
+        updateHelperText("달토끼 떡집에 왔구나! 주문을 시작하려면 아래 초록색 큰 버튼을 눌러줘!");
+      } else if (viewName === 'menu') {
+        updateHelperText("먹고 싶은 떡을 바구니에 골라보세요. 천 원, 이천 원 가격도 확인해봐요!");
+      } else if (viewName === 'payment') {
+        const total = calculateTotalCartCoins();
+        updateHelperText(`전체 금액은 ${total.toLocaleString()}원입니다. 지불 방법을 골라주세요!`);
+      } else if (viewName === 'receipt') {
+        updateHelperText(`주문서가 나왔습니다. 주문 번호는 ${state.orderCounter - 1}번입니다. 주방으로 가보세요!`);
+      }
+    }
+
+    function hideAllSubViews() {
+      document.getElementById('view-welcome').classList.add('hidden');
+      document.getElementById('view-menu').classList.add('hidden');
+      document.getElementById('view-payment').classList.add('hidden');
+      document.getElementById('view-receipt').classList.add('hidden');
+      document.getElementById('view-kitchen').classList.add('hidden');
+    }
+
+    // Load Product List to Grid View
+    function initProducts() {
+      const container = document.getElementById('rice-cake-grid');
+      container.innerHTML = '';
+      
+      RICE_CAKES.forEach(item => {
+        const card = document.createElement('div');
+        card.className = `${item.color} rounded-2xl border-4 p-4 shadow-sm flex flex-col items-center justify-between text-center cursor-pointer transition-transform duration-200 hover:scale-105 active:scale-95`;
+        card.onclick = () => openItemModal(item);
+        
+        card.innerHTML = `
+          <div class="text-7xl mb-2 animate-bounce-slow" style="animation-delay: ${Math.random() * 2}s;">${item.icon}</div>
+          <h4 class="text-xl font-extrabold text-amber-900">${item.name.split(' ')[1]}</h4>
+          <p class="text-xs text-gray-500 font-bold mb-2">${item.desc.substring(0, 15)}...</p>
+          <div class="flex items-center gap-1 bg-white/80 rounded-full px-4 py-1.5 border border-amber-200">
+            <span class="text-lg font-extrabold text-amber-700">${item.price.toLocaleString()}원</span>
+          </div>
+        `;
+        container.appendChild(card);
+      });
+    }
+
+    function startOrder() {
+      playBeep('click');
+      showSubView('menu');
+    }
+
+    function openItemModal(item) {
+      playBeep('click');
+      state.selectedItem = item;
+      state.modalQty = 1;
+      
+      document.getElementById('modal-item-icon').innerText = item.icon;
+      document.getElementById('modal-item-name').innerText = item.name;
+      document.getElementById('modal-item-price').innerText = `${item.price.toLocaleString()}원`;
+      document.getElementById('modal-qty').innerText = state.modalQty;
+      
+      document.getElementById('item-modal').classList.remove('hidden');
+      speakText(`${item.name}을 장바구니에 얼마나 넣을까요?`);
+    }
+
+    function changeModalQty(val) {
+      playBeep('click');
+      state.modalQty = Math.max(1, Math.min(5, state.modalQty + val)); 
+      document.getElementById('modal-qty').innerText = state.modalQty;
+      speakText(`${state.modalQty}개`);
+    }
+
+    function closeModal() {
+      playBeep('click');
+      document.getElementById('item-modal').classList.add('hidden');
+    }
+
+    function confirmAddToCart() {
+      playBeep('success');
+      
+      const existing = state.cart.find(c => c.id === state.selectedItem.id);
+      if (existing) {
+        existing.qty += state.modalQty;
+      } else {
+        state.cart.push({
+          id: state.selectedItem.id,
+          name: state.selectedItem.name,
+          qty: state.modalQty,
+          price: state.selectedItem.price,
+          icon: state.selectedItem.icon
+        });
+      }
+      
+      document.getElementById('item-modal').classList.add('hidden');
+      updateCartDisplay();
+      
+      const cleanName = state.selectedItem.name.replace(/[^가-힣\s]/g, '').trim();
+      const priceSum = state.selectedItem.price * state.modalQty;
+      updateHelperText(`${cleanName} ${state.modalQty}개를 담았어요. 가격은 ${priceSum.toLocaleString()}원입니다!`);
+    }
+
+    function clearCart() {
+      playBeep('click');
+      state.cart = [];
+      updateCartDisplay();
+      updateHelperText("장바구니가 깨끗하게 비었어요!");
+    }
+
+    function removeFromCart(id) {
+      playBeep('click');
+      state.cart = state.cart.filter(c => c.id !== id);
+      updateCartDisplay();
+      updateHelperText("상품을 바구니에서 뺐어요.");
+    }
+
+    function updateCartDisplay() {
+      const container = document.getElementById('cart-items');
+      const emptyText = document.getElementById('cart-empty-text');
+      const totalText = document.getElementById('cart-total');
+      const checkoutBtn = document.getElementById('checkout-btn');
+      
+      if (state.cart.length === 0) {
+        container.innerHTML = '';
+        container.appendChild(emptyText);
+        totalText.innerText = '0';
+        checkoutBtn.disabled = true;
+        checkoutBtn.className = "w-full bg-gray-300 text-gray-500 font-extrabold text-xl py-3 rounded-2xl shadow-md border-b-4 border-gray-400 cursor-not-allowed transition-all";
+        return;
+      }
+
+      emptyText.remove();
+      container.innerHTML = '';
+      
+      let total = 0;
+      
+      state.cart.forEach(item => {
+        total += (item.price * item.qty);
+        
+        const row = document.createElement('div');
+        row.className = "bg-white p-2.5 rounded-xl border border-amber-200 shadow-sm flex items-center justify-between";
+        row.innerHTML = `
+          <div class="flex items-center gap-2">
+            <span class="text-3xl">${item.icon}</span>
+            <div class="text-left">
+              <div class="font-bold text-gray-800 text-base leading-tight">${item.name.split(' ')[1]}</div>
+              <div class="text-xs text-amber-600 font-bold">${item.price.toLocaleString()}원 × ${item.qty}</div>
+            </div>
+          </div>
+          <div class="flex items-center gap-2">
+            <span class="font-black text-amber-800 text-lg">${(item.price * item.qty).toLocaleString()}원</span>
+            <button onclick="removeFromCart('${item.id}')" class="text-red-500 hover:text-red-700 w-6 h-6 rounded-full bg-red-50 hover:bg-red-100 flex items-center justify-center font-bold text-sm">
+              <i class="fa-solid fa-xmark"></i>
+            </button>
+          </div>
+        `;
+        container.appendChild(row);
+      });
+      
+      totalText.innerText = total.toLocaleString();
+      checkoutBtn.disabled = false;
+      checkoutBtn.className = "w-full bg-emerald-500 hover:bg-emerald-600 text-white font-extrabold text-xl py-3 rounded-2xl shadow-md border-b-4 border-emerald-700 cursor-pointer transform hover:scale-102 active:scale-98 transition-all";
+    }
+
+    // Payment Process Logic
+    function goToPayment() {
+      playBeep('click');
+      showSubView('payment');
+      setPaymentMethod('coin'); // Default view
+    }
+
+    function setPaymentMethod(method) {
+      playBeep('click');
+      state.paymentMethod = method;
+      
+      const optCoin = document.getElementById('pay-opt-coin');
+      const optCard = document.getElementById('pay-opt-card');
+      const areaCoin = document.getElementById('payment-coin-area');
+      const areaCard = document.getElementById('payment-card-area');
+      
+      const totalPrice = calculateTotalCartCoins();
+      
+      if (method === 'coin') {
+        optCoin.className = "flex-1 bg-amber-400 text-white p-4 rounded-2xl font-bold text-2xl shadow-md border-b-4 border-amber-600 flex flex-col items-center gap-2 transform active:scale-95";
+        optCard.className = "flex-1 bg-slate-100 text-slate-500 p-4 rounded-2xl font-bold text-2xl shadow-sm border-b-4 border-slate-300 flex flex-col items-center gap-2 transform active:scale-95";
+        
+        areaCoin.classList.remove('hidden');
+        areaCard.classList.add('hidden');
+        
+        initCoinPaymentGame(totalPrice);
+      } else {
+        optCard.className = "flex-1 bg-slate-500 text-white p-4 rounded-2xl font-bold text-2xl shadow-md border-b-4 border-slate-700 flex flex-col items-center gap-2 transform active:scale-95";
+        optCoin.className = "flex-1 bg-amber-100 text-amber-500 p-4 rounded-2xl font-bold text-2xl shadow-sm border-b-4 border-amber-300 flex flex-col items-center gap-2 transform active:scale-95";
+        
+        areaCard.classList.remove('hidden');
+        areaCoin.classList.add('hidden');
+        
+        initCardPaymentGame();
+      }
+    }
+
+    function calculateTotalCartCoins() {
+      return state.cart.reduce((sum, item) => sum + (item.price * item.qty), 0);
+    }
+
+    // Interactive Bill/Money Payment Code
+    function initCoinPaymentGame(totalNeeded) {
+      state.coinsPaid = 0;
+      
+      document.getElementById('coin-total-needed').innerText = totalNeeded.toLocaleString();
+      document.getElementById('coin-inserted').innerText = 0;
+      document.getElementById('payment-remaining-text').innerText = totalNeeded.toLocaleString();
+      
+      const billsNeeded = Math.ceil(totalNeeded / 1000);
+      updateHelperText(`총 ${totalNeeded.toLocaleString()}원입니다! 저금통에 1,000원짜리 지폐를 ${billsNeeded}장 쏙쏙 넣어주세요!`);
+      
+      // Render cute blue play bills (Render total needed bills + 2 extra so kids can practice choosing the exact amount!)
+      const wallet = document.getElementById('coin-wallet-container');
+      wallet.innerHTML = '';
+      
+      const billsToRender = billsNeeded + 2;
+      for (let i = 0; i < billsToRender; i++) {
+        const bill = document.createElement('button');
+        bill.className = "bill-wiggle w-28 h-16 bg-gradient-to-r from-blue-400 to-sky-300 rounded-lg border-2 border-white shadow-md active:scale-90 transition-transform duration-100 flex flex-col justify-between p-1.5 text-blue-900 font-bold overflow-hidden relative";
+        
+        bill.innerHTML = `
+          <div class="flex justify-between items-center w-full text-[10px] leading-none">
+            <span>1000</span>
+            <span>달토끼은행</span>
+          </div>
+          <div class="text-center text-[11px] bg-white/70 rounded py-0.5 leading-none">💵 1,000원</div>
+          <div class="text-right text-[9px] leading-none">오천사 🐰</div>
+        `;
+        bill.onclick = () => feedCoin(bill);
+        wallet.appendChild(bill);
+      }
+    }
+
+    function feedCoin(billElement) {
+      const totalNeeded = calculateTotalCartCoins();
+      
+      if (state.coinsPaid >= totalNeeded) {
+        updateHelperText("이미 돈을 다 냈어요! 맛있는 떡이 나올 때까지 기다려요!");
+        return;
+      }
+      
+      playBeep('coin');
+      
+      // Animate bunny piggybank eating the bill
+      const bunnyMouth = document.getElementById('coin-bunny-mouth');
+      const carrotBite = document.getElementById('carrot-bite');
+      
+      bunnyMouth.classList.add('scale-110', 'bg-blue-100');
+      carrotBite.classList.remove('opacity-0', 'scale-50');
+      carrotBite.classList.add('opacity-100', 'scale-100');
+      
+      setTimeout(() => {
+        bunnyMouth.classList.remove('scale-110', 'bg-blue-100');
+        carrotBite.classList.remove('opacity-100', 'scale-100');
+        carrotBite.classList.add('opacity-0', 'scale-50');
+      }, 300);
+
+      // Hide the inserted bill visually
+      billElement.style.opacity = '0';
+      billElement.style.pointerEvents = 'none';
+      billElement.style.transform = 'scale(0)';
+      
+      state.coinsPaid += 1000;
+      document.getElementById('coin-inserted').innerText = state.coinsPaid.toLocaleString();
+      
+      const remaining = Math.max(0, totalNeeded - state.coinsPaid);
+      document.getElementById('payment-remaining-text').innerText = remaining.toLocaleString();
+      
+      if (remaining > 0) {
+        speakText(`${state.coinsPaid.toLocaleString()}원 들어왔습니다! 아직 ${remaining.toLocaleString()}원이 더 필요해요.`);
+      } else {
+        // Complete checkout!
+        completeOrder('coin');
+      }
+    }
+
+    // Card Payment Code
+    function initCardPaymentGame() {
+      const led = document.getElementById('terminal-led');
+      const screenText = document.getElementById('terminal-screen');
+      
+      led.className = "w-6 h-6 rounded-full bg-red-500 shadow-[0_0_10px_rgba(239,68,68,0.7)] transition-colors duration-300";
+      screenText.innerText = "WAITING TAP";
+      screenText.className = "animate-pulse";
+      
+      const totalPrice = calculateTotalCartCoins();
+      updateHelperText(`단말기에 가게 전용 단말기 카드를 꼭 터치해주면 ${totalPrice.toLocaleString()}원이 결제됩니다!`);
+    }
+
+    function tapCard() {
+      if (state.view !== 'payment' || state.paymentMethod !== 'card') return;
+      
+      playBeep('success');
+      
+      const led = document.getElementById('terminal-led');
+      const screenText = document.getElementById('terminal-screen');
+      
+      led.className = "w-6 h-6 rounded-full bg-emerald-500 shadow-[0_0_10px_rgba(16,185,129,0.7)] transition-colors duration-300";
+      screenText.innerText = "CARD SUCCESS";
+      screenText.className = "font-black text-emerald-400";
+      
+      updateHelperText("카드 삑! 결제가 완료되었습니다!");
+      
+      setTimeout(() => {
+        completeOrder('card');
+      }, 1000);
+    }
+
+    function backToMenu() {
+      playBeep('click');
+      showSubView('menu');
+    }
+
+    // Dispatch Order to Kitchen
+    function completeOrder(payMethod) {
+      playBeep('success');
+      
+      const totalCoins = calculateTotalCartCoins();
+      const currentOrderNo = state.orderCounter++;
+      
+      // Save order into memory array
+      const newOrder = {
+        orderId: currentOrderNo,
+        items: [...state.cart],
+        totalCoins: totalCoins,
+        paymentMethod: payMethod === 'coin' ? '지폐' : '카드',
+        status: 'waiting', // waiting, making, completed
+        time: new Date().toLocaleTimeString('ko-KR', { hour: '2-digit', minute: '2-digit', second: '2-digit' })
+      };
+      
+      state.orders.push(newOrder);
+      localStorage.setItem('rabbit_kiosk_orders', JSON.stringify(state.orders));
+      
+      // Display Receipt View
+      document.getElementById('receipt-order-no').innerText = currentOrderNo;
+      document.getElementById('receipt-total-coins').innerText = totalCoins.toLocaleString();
+      
+      const receiptItemsContainer = document.getElementById('receipt-items-list');
+      receiptItemsContainer.innerHTML = '';
+      
+      state.cart.forEach(item => {
+        const itemLine = document.createElement('div');
+        itemLine.className = "flex justify-between text-xs";
+        itemLine.innerHTML = `
+          <span>${item.name.split(' ')[1]} × ${item.qty}</span>
+          <span>${(item.price * item.qty).toLocaleString()}원</span>
+        `;
+        receiptItemsContainer.appendChild(itemLine);
+      });
+      
+      // Clear Cart state for next purchase
+      state.cart = [];
+      updateCartDisplay();
+      
+      // Update Kitchen Badge
+      updateKitchenBadge();
+
+      showSubView('receipt');
+    }
+
+    function restartKiosk() {
+      playBeep('click');
+      showSubView('welcome');
+    }
+
+    // Kitchen Display System Rendering
+    function renderKitchenView() {
+      const container = document.getElementById('kitchen-orders-container');
+      const emptyText = document.getElementById('kitchen-empty-text');
+      
+      const localData = localStorage.getItem('rabbit_kiosk_orders');
+      if (localData) {
+        state.orders = JSON.parse(localData);
+      }
+      
+      if (state.orders.length === 0) {
+        container.innerHTML = '';
+        container.appendChild(emptyText);
+        return;
+      }
+      
+      emptyText.remove();
+      container.innerHTML = '';
+      
+      state.orders.forEach(order => {
+        const card = document.createElement('div');
+        
+        let borderClass = 'border-amber-400 bg-white';
+        let statusBadge = '';
+        let actionBtn = '';
+        
+        if (order.status === 'waiting') {
+          borderClass = 'border-amber-400 bg-white shadow-md';
+          statusBadge = '<span class="bg-amber-100 text-amber-800 text-sm px-2.5 py-1 rounded-full font-bold">⏳ 아직 안 만듬</span>';
+          actionBtn = `
+            <button onclick="updateOrderStatus(${order.orderId}, 'making')" class="w-full bg-amber-500 hover:bg-amber-600 text-white font-bold py-2.5 rounded-xl border-b-4 border-amber-700 active:translate-y-0.5 transition-all text-lg">
+              👩‍🍳 떡 만들기 시작하기!
+            </button>
+          `;
+        } else if (order.status === 'making') {
+          borderClass = 'border-sky-400 bg-sky-50 shadow-md animate-pulse';
+          statusBadge = '<span class="bg-sky-500 text-white text-sm px-2.5 py-1 rounded-full font-bold">🔥 떡 찌는 중...</span>';
+          actionBtn = `
+            <button onclick="updateOrderStatus(${order.orderId}, 'completed')" class="w-full bg-emerald-500 hover:bg-emerald-600 text-white font-bold py-2.5 rounded-xl border-b-4 border-emerald-700 active:translate-y-0.5 transition-all text-lg">
+              🔔 완성! 손님 호출하기
+            </button>
+          `;
+        } else if (order.status === 'completed') {
+          borderClass = 'border-emerald-300 bg-emerald-50/50 opacity-70';
+          statusBadge = '<span class="bg-emerald-500 text-white text-sm px-2.5 py-1 rounded-full font-bold">✅ 맛있게 냠냠 중!</span>';
+          actionBtn = `
+            <div class="text-center text-emerald-700 font-bold py-1 flex items-center justify-center gap-1">
+              <i class="fa-solid fa-circle-check"></i> 맛있게 드세요!
+            </div>
+          `;
+        }
+        
+        let itemsHtml = order.items.map(item => `
+          <div class="flex justify-between text-lg border-b border-amber-100 py-1 font-bold">
+            <span class="text-amber-900">${item.icon} ${item.name.split(' ')[1]}</span>
+            <span class="text-red-500">${item.qty}개</span>
+          </div>
+        `).join('');
+
+        card.className = `border-4 rounded-2xl p-4 flex flex-col justify-between ${borderClass} transition-all duration-300`;
+        card.innerHTML = `
+          <div>
+            <div class="flex justify-between items-center mb-3">
+              <span class="font-extrabold text-2xl text-gray-800">주문서 #${order.orderId}</span>
+              ${statusBadge}
+            </div>
+            
+            <div class="space-y-1 mb-4">
+              ${itemsHtml}
+            </div>
+            
+            <div class="flex justify-between items-center text-sm font-bold text-gray-400 mb-4">
+              <span>수단: ${order.paymentMethod}</span>
+              <span>시간: ${order.time}</span>
+            </div>
+          </div>
+          
+          <div>
+            ${actionBtn}
+          </div>
+        `;
+        
+        container.appendChild(card);
+      });
+    }
+
+    function updateOrderStatus(orderId, nextStatus) {
+      const order = state.orders.find(o => o.orderId === orderId);
+      if (!order) return;
+      
+      order.status = nextStatus;
+      localStorage.setItem('rabbit_kiosk_orders', JSON.stringify(state.orders));
+      
+      if (nextStatus === 'making') {
+        playBeep('click');
+        const itemNames = order.items.map(i => i.name.replace(/[^가-힣]/g, '').trim()).join(', ');
+        updateHelperText(`주문번호 ${orderId}번, 맛있는 ${itemNames}을(를) 찌고 있습니다!`);
+      } else if (nextStatus === 'completed') {
+        playBeep('bell');
+        const firstItem = order.items[0].name.replace(/[^가-힣]/g, '').trim();
+        const otherCount = order.items.length - 1;
+        const dispName = otherCount > 0 ? `${firstItem} 외 ${otherCount}개` : firstItem;
+        
+        updateHelperText(`딩동! 주문번호 ${orderId}번 손님! 주문하신 맛있는 ${dispName}가(이) 완성되었습니다! 뜨거우니 조심히 조심히 가져가세요!`);
+      }
+      
+      updateKitchenBadge();
+      renderKitchenView();
+    }
+
+    function clearAllOrders() {
+      if (confirm('모든 주문 목록을 지우시겠습니까? 역할 놀이를 새로 시작하게 됩니다.')) {
+        playBeep('click');
+        state.orders = [];
+        localStorage.removeItem('rabbit_kiosk_orders');
+        updateKitchenBadge();
+        renderKitchenView();
+        updateHelperText("모든 주문 장부를 깨끗하게 지웠습니다. 새로 요리 놀이를 시작해요!");
+      }
+    }
+
+    function updateKitchenBadge() {
+      const badge = document.getElementById('kitchen-badge');
+      const activeCount = state.orders.filter(o => o.status === 'waiting' || o.status === 'making').length;
+      
+      if (activeCount > 0) {
+        badge.innerText = activeCount;
+        badge.classList.remove('hidden');
+      } else {
+        badge.classList.add('hidden');
+      }
+    }
+
+    // Periodically sync orders from LocalStorage in case of multi-tab play simulation
+    setInterval(() => {
+      const localData = localStorage.getItem('rabbit_kiosk_orders');
+      if (localData) {
+        const parsed = JSON.parse(localData);
+        if (parsed.length !== state.orders.length) {
+          state.orders = parsed;
+          updateKitchenBadge();
+          if (state.view === 'kitchen') {
+            renderKitchenView();
+          }
+        }
+      }
+    }, 1500);
+
+    window.onload = function() {
+      initProducts();
+      updateCartDisplay();
+      localStorage.removeItem('rabbit_kiosk_orders');
+      showSubView('welcome');
+    }
+  </script>
+</body>
+</html>
